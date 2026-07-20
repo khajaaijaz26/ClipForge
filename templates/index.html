@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipForge Pro &mdash; AI Video Clipper</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:         #0f0f13;
+      --surface:    #1a1a24;
+      --surface2:   #22222f;
+      --border:     #2e2e42;
+      --accent:     #7c3aed;
+      --accent2:    #4f46e5;
+      --glow:       rgba(124,58,237,0.35);
+      --text:       #e8e8f0;
+      --muted:      #8888aa;
+      --green:      #22c55e;
+      --yellow:     #eab308;
+      --orange:     #f97316;
+      --red:        #ef4444;
+      --r:          12px;
+      --rl:         18px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* Header */
+    header { text-align: center; padding: 3rem 1rem 2rem; }
+    .logo {
+      font-size: 2.6rem; font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(135deg,#a78bfa,#818cf8,#60a5fa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .tagline { color: var(--muted); font-size: 1.05rem; margin-top: .4rem; }
+    .badge-row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+    .badge {
+      font-size: .72rem; font-weight: 600; padding: .25rem .7rem;
+      border-radius: 999px; border: 1px solid var(--border);
+      color: var(--muted); background: var(--surface); letter-spacing: .04em;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--rl); padding: 1.75rem; margin-bottom: 1.25rem;
+    }
+    .card-title {
+      font-size: .8rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: 1rem;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: .4rem; margin-bottom: 1.25rem;
+      background: var(--surface2); padding: .3rem; border-radius: var(--r);
+    }
+    .tab-btn {
+      flex: 1; padding: .55rem 1rem; border: none;
+      border-radius: calc(var(--r) - 2px); background: transparent;
+      color: var(--muted); font-size: .9rem; font-weight: 600;
+      cursor: pointer; transition: all .2s;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Inputs */
+    .input-group { display: flex; gap: .6rem; }
+    input[type="url"] {
+      flex: 1; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); color: var(--text); font-size: .95rem;
+      padding: .7rem 1rem; outline: none; transition: border-color .2s;
+    }
+    input[type="url"]:focus { border-color: var(--accent); }
+    input::placeholder { color: var(--muted); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .7rem 1.2rem; border: none; border-radius: var(--r);
+      font-size: .9rem; font-weight: 600; cursor: pointer;
+      transition: all .2s; white-space: nowrap;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: #c4b5fd; }
+    .btn-primary {
+      background: linear-gradient(135deg,var(--accent),var(--accent2));
+      color: #fff; font-size: 1rem; padding: .85rem 1.5rem;
+      width: 100%; justify-content: center;
+      box-shadow: 0 0 20px var(--glow);
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.12); transform: translateY(-1px);
+      box-shadow: 0 4px 28px var(--glow);
+    }
+    .btn-download {
+      background: var(--surface2); color: #a78bfa;
+      border: 1px solid #4c1d95; font-size: .85rem; padding: .5rem 1rem;
+    }
+    .btn-download:hover { background: #2e1065; }
+
+    /* Preview */
+    #preview-info {
+      display: none; align-items: center; gap: .6rem; margin-top: .9rem;
+      padding: .7rem 1rem; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--r); font-size: .87rem;
+    }
+    .preview-thumb { width: 60px; height: 42px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+    .preview-meta { flex: 1; overflow: hidden; }
+    .preview-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .preview-duration { color: var(--muted); font-size: .8rem; }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: var(--r);
+      padding: 2.5rem 1rem; text-align: center; cursor: pointer;
+      transition: all .2s; position: relative;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--accent); background: rgba(124,58,237,.06);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .dz-icon { font-size: 2.5rem; margin-bottom: .5rem; }
+    .dz-label { font-weight: 600; }
+    .dz-sub { color: var(--muted); font-size: .83rem; margin-top: .25rem; }
+    .dz-file { color: #a78bfa; font-weight: 600; margin-top: .4rem; font-size: .88rem; }
+
+    /* Settings */
+    .settings-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; }
+    @media (max-width:560px) { .settings-row { grid-template-columns: 1fr; } }
+    .setting-item label {
+      display: block; font-size: .78rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); margin-bottom: .45rem;
+    }
+    select {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); color: var(--text); font-size: .9rem;
+      padding: .65rem .9rem; outline: none; cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238888aa' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right .9rem center;
+      transition: border-color .2s;
+    }
+    select:focus { border-color: var(--accent); }
+
+    /* Progress */
+    #progress-section { display: none; }
+    .steps-row { display: flex; gap: .35rem; justify-content: center; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .step-pill {
+      display: flex; align-items: center; gap: .4rem;
+      padding: .4rem .9rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+      background: var(--surface2); color: var(--muted);
+      border: 1px solid var(--border); transition: all .3s;
+    }
+    .step-pill.active { background: rgba(124,58,237,.18); color: #c4b5fd; border-color: var(--accent); }
+    .step-pill.done { background: rgba(34,197,94,.12); color: var(--green); border-color: #166534; }
+    .step-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .step-pill.active .step-dot { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+    .prog-wrap { background: var(--surface2); border-radius: 999px; height: 10px; overflow: hidden; margin-bottom: .7rem; }
+    .prog-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg,var(--accent),var(--accent2),#60a5fa);
+      transition: width .5s ease; width: 0%;
+    }
+    .prog-text { display: flex; justify-content: space-between; font-size: .83rem; color: var(--muted); }
+
+    /* Error */
+    #error-section {
+      display: none; background: rgba(239,68,68,.1); border: 1px solid #7f1d1d;
+      border-radius: var(--r); padding: 1rem 1.25rem; margin-bottom: 1.25rem; color: #fca5a5;
+    }
+    #error-section strong { display: block; margin-bottom: .3rem; }
+
+    /* Results */
+    #results-section { display: none; }
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem; flex-wrap: wrap; gap: .6rem;
+    }
+    .results-header h2 { font-size: 1.3rem; font-weight: 700; }
+    .count-badge {
+      background: rgba(124,58,237,.2); color: #c4b5fd;
+      border: 1px solid #4c1d95; padding: .25rem .75rem;
+      border-radius: 999px; font-size: .8rem; font-weight: 700;
+    }
+
+    /* Clip card */
+    .clip-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--rl); padding: 1.4rem; margin-bottom: 1rem;
+      transition: border-color .2s;
+    }
+    .clip-card:hover { border-color: #4c1d95; }
+    .clip-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+    .clip-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg,var(--accent),var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 800; flex-shrink: 0; color: #fff;
+    }
+    .clip-title { flex: 1; font-size: 1rem; font-weight: 700; line-height: 1.35; }
+    .score-badge { padding: .3rem .75rem; border-radius: 999px; font-size: .78rem; font-weight: 800; flex-shrink: 0; }
+    .sg { background: rgba(34,197,94,.15);  color: #4ade80; border: 1px solid #166534; }
+    .sy { background: rgba(234,179,8,.15);  color: #fde047; border: 1px solid #713f12; }
+    .so { background: rgba(249,115,22,.15); color: #fb923c; border: 1px solid #7c2d12; }
+    .sm { background: rgba(136,136,170,.1); color: var(--muted); border: 1px solid var(--border); }
+    .clip-hook {
+      font-style: italic; color: #c4b5fd; font-size: .9rem;
+      margin-bottom: .6rem; padding-left: .8rem; border-left: 2px solid var(--accent);
+    }
+    .clip-reason { color: var(--muted); font-size: .85rem; margin-bottom: 1rem; line-height: 1.5; }
+    .clip-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+    .clip-meta { display: flex; gap: 1rem; font-size: .8rem; color: var(--muted); }
+
+    /* Spinner */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.25); border-top-color: #fff;
+      border-radius: 50%; animation: spin .7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer { text-align: center; padding: 2rem 1rem 3rem; color: var(--muted); font-size: .8rem; }
+    footer a { color: #a78bfa; text-decoration: none; }
+    @media (max-width:600px) { .logo{font-size:2rem} .card{padding:1.25rem} .clip-header{flex-wrap:wrap} }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">&#9889; ClipForge Pro</div>
+  <p class="tagline">Turn any long video into viral short clips with AI</p>
+  <div class="badge-row">
+    <span class="badge">Whisper ML</span>
+    <span class="badge">Claude AI</span>
+    <span class="badge">FFmpeg</span>
+    <span class="badge">YouTube + File Upload</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="card" id="input-card">
+    <p class="card-title">Video Source</p>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('url')">&#127909; YouTube URL</button>
+      <button class="tab-btn" onclick="switchTab('upload')">&#128190; Upload File</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-url">
+      <div class="input-group">
+        <input type="url" id="url-input" placeholder="https://www.youtube.com/watch?v=..." />
+        <button class="btn btn-ghost" id="preview-btn" onclick="previewVideo()">Preview</button>
+      </div>
+      <div id="preview-info">
+        <img class="preview-thumb" id="prev-thumb" src="" alt="" />
+        <div class="preview-meta">
+          <div class="preview-title" id="prev-title"></div>
+          <div class="preview-duration" id="prev-dur"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-upload">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".mp4,.mov,.avi,.mkv,.webm,.m4v" />
+        <div class="dz-icon">&#127916;</div>
+        <div class="dz-label">Drop video here or click to browse</div>
+        <div class="dz-sub">MP4, MOV, AVI, MKV, WebM &mdash; up to 500 MB</div>
+        <div class="dz-file" id="file-name"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">Settings</p>
+    <div class="settings-row">
+      <div class="setting-item">
+        <label for="num-clips">Number of Clips</label>
+        <select id="num-clips">
+          <option value="3">3 clips</option>
+          <option value="5" selected>5 clips</option>
+          <option value="7">7 clips</option>
+          <option value="10">10 clips</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label for="clip-dur">Clip Duration</label>
+        <select id="clip-dur">
+          <option value="30">30 seconds</option>
+          <option value="60" selected>60 seconds</option>
+          <option value="90">90 seconds</option>
+          <option value="120">2 minutes</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label for="aspect">Aspect Ratio</label>
+        <select id="aspect">
+          <option value="9:16" selected>9:16 &mdash; TikTok / Reels</option>
+          <option value="16:9">16:9 &mdash; YouTube</option>
+          <option value="1:1">1:1 &mdash; Square</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="gen-btn" onclick="startProcessing()">
+    &#9889; Generate Clips with AI
+  </button>
+
+  <div id="error-section">
+    <strong>Something went wrong</strong>
+    <span id="error-msg"></span>
+  </div>
+
+  <div id="progress-section" class="card">
+    <div class="steps-row">
+      <div class="step-pill" id="sp-dl"><div class="step-dot"></div> Downloading</div>
+      <div class="step-pill" id="sp-tr"><div class="step-dot"></div> Transcribing</div>
+      <div class="step-pill" id="sp-ai"><div class="step-dot"></div> AI Selecting</div>
+      <div class="step-pill" id="sp-cut"><div class="step-dot"></div> Cutting</div>
+    </div>
+    <div class="prog-wrap"><div class="prog-fill" id="prog-bar"></div></div>
+    <div class="prog-text">
+      <span id="prog-label">Starting...</span>
+      <span id="prog-pct">0%</span>
+    </div>
+  </div>
+
+  <div id="results-section">
+    <div class="results-header">
+      <h2>&#127937; Your Clips</h2>
+      <span class="count-badge" id="clips-count"></span>
+    </div>
+    <div id="clips-list"></div>
+  </div>
+
+  <div style="text-align:center; margin-bottom:2rem;">
+    <button class="btn btn-ghost" id="new-btn" onclick="resetUI()" style="display:none; padding:.8rem 2rem;">
+      + Generate New Clips
+    </button>
+  </div>
+
+</div>
+
+<footer>
+  <p>ClipForge Pro &mdash; Powered by Whisper ML, Claude AI &amp; FFmpeg</p>
+  <p style="margin-top:.3rem;">Phase 2 coming soon: captions, branding, direct publishing</p>
+</footer>
+
+<script>
+let currentTab = 'url';
+let uploadedFile = null;
+let pollTimer = null;
+let jobId = null;
+
+function switchTab(t) {
+  currentTab = t;
+  document.querySelectorAll('.tab-btn').forEach((b,i) =>
+    b.classList.toggle('active', (i===0&&t==='url')||(i===1&&t==='upload'))
+  );
+  document.getElementById('tab-url').classList.toggle('active', t==='url');
+  document.getElementById('tab-upload').classList.toggle('active', t==='upload');
+}
+
+const dz = document.getElementById('drop-zone');
+const fi = document.getElementById('file-input');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragover');
+  if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+});
+fi.addEventListener('change', () => { if (fi.files.length) setFile(fi.files[0]); });
+function setFile(f) {
+  uploadedFile = f;
+  document.getElementById('file-name').textContent = '&#10003; ' + f.name + ' (' + (f.size/1024/1024).toFixed(1) + ' MB)';
+}
+
+async function previewVideo() {
+  const url = document.getElementById('url-input').value.trim();
+  if (!url) return;
+  const btn = document.getElementById('preview-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    const r = await fetch('/api/preview', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    document.getElementById('prev-title').textContent = d.title;
+    document.getElementById('prev-dur').textContent = fmtDur(d.duration);
+    if (d.thumbnail) document.getElementById('prev-thumb').src = d.thumbnail;
+    document.getElementById('preview-info').style.display = 'flex';
+  } catch(e) { showErr(e.message); }
+  finally { btn.disabled=false; btn.textContent='Preview'; }
+}
+
+async function startProcessing() {
+  hideErr();
+  const numClips = +document.getElementById('num-clips').value;
+  const clipDur  = +document.getElementById('clip-dur').value;
+  const aspect   = document.getElementById('aspect').value;
+
+  let body, headers = {};
+  if (currentTab === 'url') {
+    const url = document.getElementById('url-input').value.trim();
+    if (!url) { showErr('Please enter a YouTube URL.'); return; }
+    body = JSON.stringify({url, num_clips:numClips, clip_duration:clipDur, aspect_ratio:aspect});
+    headers['Content-Type'] = 'application/json';
+  } else {
+    if (!uploadedFile) { showErr('Please select a video file.'); return; }
+    const fd = new FormData();
+    fd.append('file', uploadedFile);
+    fd.append('num_clips', numClips);
+    fd.append('clip_duration', clipDur);
+    fd.append('aspect_ratio', aspect);
+    body = fd;
+  }
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Processing...';
+  document.getElementById('input-card').style.display = 'none';
+  document.getElementById('progress-section').style.display = 'block';
+  document.getElementById('results-section').style.display = 'none';
+
+  try {
+    const r = await fetch('/api/process', {method:'POST', headers, body});
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    jobId = d.job_id;
+    poll(jobId);
+  } catch(e) { showErr(e.message); resetBtn(); }
+}
+
+function poll(id) {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/status/' + id);
+      const j = await r.json();
+      updateProg(j);
+      if (j.status === 'complete' || j.status === 'error') {
+        clearInterval(pollTimer);
+        if (j.status === 'complete') showResults(j.clips);
+        else showErr(j.error || 'Processing failed.');
+      }
+    } catch(e) { clearInterval(pollTimer); showErr('Lost connection to server.'); }
+  }, 2000);
+}
+
+const STEP_MAP = {
+  pending:'sp-dl', downloading:'sp-dl', transcribing:'sp-tr',
+  selecting:'sp-ai', cutting:'sp-cut', complete:'sp-cut'
+};
+const STEP_ORDER = ['sp-dl','sp-tr','sp-ai','sp-cut'];
+
+function updateProg(j) {
+  const pct = j.progress || 0;
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-label').textContent = j.step || '';
+  const active = STEP_MAP[j.status] || 'sp-dl';
+  const ai = STEP_ORDER.indexOf(active);
+  STEP_ORDER.forEach((id,idx) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if (idx < ai || j.status === 'complete') el.classList.add('done');
+    else if (idx === ai && j.status !== 'complete') el.classList.add('active');
+  });
+}
+
+function showResults(clips) {
+  document.getElementById('progress-section').style.display = 'none';
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('new-btn').style.display = 'inline-flex';
+  const good = clips.filter(c => c.filename);
+  document.getElementById('clips-count').textContent = good.length + ' clip' + (good.length!==1?'s':'');
+  const list = document.getElementById('clips-list');
+  list.innerHTML = '';
+  if (!good.length) {
+    list.innerHTML = '<p style="color:var(--muted);text-align:center;padding:2rem;">No clips generated successfully.</p>';
+    return;
+  }
+  good.forEach((c,i) => {
+    const s = c.virality_score||0;
+    const sc = s>=90?'sg':s>=70?'sy':s>=50?'so':'sm';
+    list.innerHTML += `
+      <div class="clip-card">
+        <div class="clip-header">
+          <div class="clip-num">${i+1}</div>
+          <div class="clip-title">${esc(c.title||'Untitled Clip')}</div>
+          <div class="score-badge ${sc}">&#9889; ${s}</div>
+        </div>
+        ${c.hook?`<div class="clip-hook">"${esc(c.hook)}"</div>`:''}
+        ${c.reason?`<div class="clip-reason">${esc(c.reason)}</div>`:''}
+        <div class="clip-footer">
+          <div class="clip-meta">
+            <span>&#9201; ${c.actual_duration}s</span>
+            ${c.file_size_mb?`<span>&#128190; ${c.file_size_mb} MB</span>`:''}
+          </div>
+          <a href="/api/download/${jobId}/${encodeURIComponent(c.filename)}"
+             class="btn btn-download" download>&#11015; Download MP4</a>
+        </div>
+      </div>`;
+  });
+  resetBtn();
+}
+
+function showErr(msg) {
+  document.getElementById('error-section').style.display = 'block';
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('progress-section').style.display = 'none';
+  document.getElementById('input-card').style.display = 'block';
+  resetBtn();
+}
+function hideErr() { document.getElementById('error-section').style.display='none'; }
+function resetBtn() {
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = false; btn.innerHTML = '&#9889; Generate Clips with AI';
+}
+function resetUI() {
+  if (pollTimer) clearInterval(pollTimer);
+  jobId = null; uploadedFile = null;
+  document.getElementById('file-name').textContent = '';
+  document.getElementById('url-input').value = '';
+  document.getElementById('preview-info').style.display = 'none';
+  document.getElementById('input-card').style.display = 'block';
+  document.getElementById('progress-section').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('new-btn').style.display = 'none';
+  document.getElementById('clips-list').innerHTML = '';
+  document.getElementById('prog-bar').style.width = '0%';
+  hideErr(); resetBtn();
+}
+function fmtDur(s) {
+  if (!s) return '';
+  const h=Math.floor(s/3600), m=Math.floor((s%3600)/60);
+  return h>0?`${h}h ${m}m`:`${m}m ${Math.floor(s%60)}s`;
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+document.getElementById('url-input').addEventListener('keydown', e => {
+  if (e.key==='Enter') startProcessing();
+});
+</script>
+</body>
+</html>
